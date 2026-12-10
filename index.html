@@ -45,5 +45,10 @@
       }
     </script>
     <script type="module" src="/src/main.jsx"></script>
+    <script>
+      // Si GitHub Pages sirve la raíz del repo (código fuente) en vez de /docs, salta a la app compilada.
+      if (location.hostname.endsWith('github.io') && document.querySelector('script[src*="main.jsx"]'))
+        location.replace(location.pathname.replace(/\/?(index\.html)?$/, '/') + 'docs/');
+    </script>
   </body>
 </html>
