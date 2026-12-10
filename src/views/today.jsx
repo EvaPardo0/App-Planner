@@ -133,6 +133,17 @@ export function Today() {
         <button class="banner" onClick={() => go('planner')}>📥 {inboxN} en la bandeja sin planificar → Planificar</button>
       )}
 
+      {(() => {
+        const last = S.getMeta('lastExport');
+        const hasData = S.all('task').length > 0;
+        const stale = hasData && (!last || diffDays(c.today, last) >= 7);
+        return stale ? (
+          <button class="banner" onClick={() => { S.downloadBackup(); toast('Copia descargada: guárdala en tu OneDrive'); }}>
+            💾 {last ? `Tu última copia de seguridad es de hace ${diffDays(c.today, last)} días` : 'Aún no tienes copia de seguridad'} → Descargar copia ahora
+          </button>
+        ) : null;
+      })()}
+
       {doneToday.length > 0 && (
         <Section title="Hecho hoy" count={doneToday.length} collapsed>
           <div class="list">{doneToday.map((t) => <TaskCard key={t.id} t={t} c={c} />)}</div>

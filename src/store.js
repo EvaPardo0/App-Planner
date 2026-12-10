@@ -216,6 +216,16 @@ export function mergeRemote(rows) {
 }
 
 // ---------- Copia de seguridad ----------
+export function downloadBackup() {
+  const blob = new Blob([exportJSON()], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const d = new Date();
+  const ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  a.download = `planner-copia-${ds}.json`;
+  a.click();
+  setMeta('lastExport', ds);
+}
 export function exportJSON() {
   return JSON.stringify({ app: 'tareas', version: 1, exportedAt: new Date().toISOString(), items }, null, 1);
 }

@@ -87,7 +87,13 @@ Atajos en el ordenador: `N` nueva tarea · `1`–`8` cambiar de vista · `Esc` c
 
 Solo si tienes GitHub Pro o el Student Pack (Pages no es gratis en repos privados). Ve a *Settings → Pages → Source: GitHub Actions*; el flujo `.github/workflows/pages.yml` ya está incluido. Si usas Vercel, puedes borrar ese archivo.
 
-## 2. Sincronización ordenador ↔ móvil (una vez, ~5 min)
+## Dónde se guardan los datos
+
+- **Ahora mismo (modo local)**: solo en el navegador del dispositivo donde uses la app. No sale nada a internet. Vercel solo sirve el código: quien abra la URL ve una app vacía.
+- **Copias**: Ajustes → Copia de seguridad → *Exportar copia*. Guárdala en tu OneDrive y restáurala con *Importar*. Si pasan 7 días sin copia, la pantalla Hoy te lo recuerda.
+- **Más adelante**: sincronización a través del SharePoint/OneDrive de la empresa (requiere IT), o con Supabase cifrado de extremo a extremo si se aprueba.
+
+## 2. (Opcional, no usar con datos sensibles) Sincronización con Supabase
 
 1. Crea una cuenta gratis en <https://supabase.com> → *New project* (región *West EU*, contraseña cualquiera, apúntala).
 2. *SQL Editor → New query*, pega el contenido de [`supabase/setup.sql`](supabase/setup.sql) y pulsa **Run**.
@@ -119,4 +125,6 @@ Código: `src/logic.js` (reglas: columnas, capacidad, arrastre automático, plan
 
 ### Pendiente para más adelante
 
+- Sincronización guardando los datos en el OneDrive/SharePoint corporativo (Microsoft Graph; requiere que IT registre la app).
+- Cifrado de extremo a extremo para la sincronización con Supabase.
 - Integración con el calendario de Outlook/Teams (leer reuniones para descontar capacidad automáticamente) y con Planner. Necesita registrar la app en el Entra ID de la empresa (IT).

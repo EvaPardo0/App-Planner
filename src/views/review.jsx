@@ -202,14 +202,12 @@ export function Settings() {
       </Section>
 
       <Section title="Copia de seguridad">
+        <p class="muted small">
+          Sin sincronización, tus datos viven solo en el navegador de este dispositivo. Si se borran los datos de navegación, se pierden: exporta una copia de vez en cuando y guárdala en tu OneDrive.
+          {S.getMeta('lastExport') ? ` Última copia: ${S.getMeta('lastExport')}.` : ' Aún no has hecho ninguna copia.'}
+        </p>
         <div class="row gap wrap">
-          <button class="btn" onClick={() => {
-            const blob = new Blob([S.exportJSON()], { type: 'application/json' });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = `tareas-${new Date().toISOString().slice(0, 10)}.json`;
-            a.click();
-          }}>Exportar JSON</button>
+          <button class="btn" onClick={() => S.downloadBackup()}>Exportar copia (JSON)</button>
           <label class="btn">Importar JSON<input type="file" accept="application/json" hidden onChange={async (e) => {
             const f = e.target.files[0];
             if (!f) return;

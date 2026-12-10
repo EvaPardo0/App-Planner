@@ -5,3 +5,4 @@ dist
 .DS_Store
 # Nunca subas copias de seguridad con datos
 tareas-*.json
+planner-copia-*.json
