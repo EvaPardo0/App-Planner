@@ -20,11 +20,31 @@
       function showBootErr(m) {
         var el = document.getElementById('boot-err');
         el.style.display = 'block';
-        el.textContent = 'Error al cargar Planner: ' + m + ' — Navegador: ' + navigator.userAgent;
+        el.innerHTML = '';
+        el.appendChild(document.createTextNode('Error al cargar Planner: ' + m));
+        var b = document.createElement('button');
+        b.textContent = 'Limpiar caché y reintentar';
+        b.style.cssText = 'display:block;margin-top:14px;padding:10px 16px;font:inherit;border-radius:8px;border:1px solid #b00;background:#fff;color:#b00';
+        b.onclick = resetApp;
+        el.appendChild(b);
       }
       window.addEventListener('error', function (e) { if (!document.getElementById('app').children.length) showBootErr(e.message || String(e)); });
       window.addEventListener('unhandledrejection', function (e) { if (!document.getElementById('app').children.length) showBootErr(String(e.reason)); });
-      setTimeout(function () { if (!document.getElementById('app').children.length) showBootErr('la app no arrancó en 8 s'); }, 8000);
+      setTimeout(function () {
+        if (document.getElementById('app').children.length) return;
+        var sc = document.querySelector('script[type=module][src]');
+        var src = sc ? sc.src : '';
+        fetch(src, { cache: 'no-store' })
+          .then(function (r) { showBootErr('no arrancó en 8 s (script ' + src.split('/').pop() + ': HTTP ' + r.status + ')'); })
+          .catch(function (e) { showBootErr('no arrancó en 8 s (script no accesible: ' + e + ')'); });
+      }, 8000);
+      // Botón para limpiar la caché de la app y reintentar.
+      function resetApp() {
+        var p = [];
+        if (navigator.serviceWorker) p.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+        if (window.caches) p.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+        Promise.all(p).then(function () { location.replace(location.pathname.replace(/\/?$/, '/') + '?r=' + Date.now()); });
+      }
     </script>
   </body>
 </html>
