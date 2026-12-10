@@ -72,20 +72,13 @@ Atajos en el ordenador: `N` nueva tarea · `1`–`8` cambiar de vista · `Esc` c
 
 ---
 
-## 1. Publicarla (una vez)
+## 1. Publicarla e instalarla
 
-### Opción recomendada: Vercel (gratis, funciona con repos privados)
+La app ya compilada está en la carpeta `docs/` y se publica con GitHub Pages (repo público: solo código, ningún dato).
 
-1. Entra en <https://vercel.com> → *Sign up* con tu cuenta de GitHub.
-2. *Add New… → Project* → importa **App-Planner**. Si no aparece, pulsa *Adjust GitHub App Permissions* y dale acceso a ese repo.
-3. Vercel detecta **Vite** solo. Pulsa **Deploy**.
-4. Te da una URL tipo `app-planner-xxxx.vercel.app`. Cada vez que se suba código nuevo al repo, se actualiza sola.
-
-(Netlify o Cloudflare Pages funcionan igual: comando de build `npm run build`, carpeta de salida `dist`.)
-
-### Alternativa: GitHub Pages
-
-Solo si tienes GitHub Pro o el Student Pack (Pages no es gratis en repos privados). Habría que añadir un flujo de GitHub Actions que haga `npm ci && npm run build` y publique `dist/`.
+1. Repo → *Settings → Pages* → *Build and deployment* → Source: **Deploy from a branch** → Branch: **main**, carpeta **/docs** → *Save*.
+2. En 1–2 minutos estará en **https://evapardo0.github.io/App-Planner/**.
+3. Para actualizarla tras cambiar el código: `npm run build` y subir la carpeta `docs/`.
 
 ## Dónde se guardan los datos
 
