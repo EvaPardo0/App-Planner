@@ -85,7 +85,7 @@ Atajos en el ordenador: `N` nueva tarea · `1`–`8` cambiar de vista · `Esc` c
 
 ### Alternativa: GitHub Pages
 
-Solo si tienes GitHub Pro o el Student Pack (Pages no es gratis en repos privados). Ve a *Settings → Pages → Source: GitHub Actions*; el flujo `.github/workflows/pages.yml` ya está incluido. Si usas Vercel, puedes borrar ese archivo.
+Solo si tienes GitHub Pro o el Student Pack (Pages no es gratis en repos privados). Habría que añadir un flujo de GitHub Actions que haga `npm ci && npm run build` y publique `dist/`.
 
 ## Dónde se guardan los datos
 
