@@ -12,6 +12,18 @@
   </head>
   <body>
     <div id="app"></div>
+    <div id="boot-err" style="display:none;padding:20px;font:14px system-ui;color:#b00"></div>
+    <script>
+      // Si algo falla al arrancar, mostrarlo en pantalla en vez de dejarla en blanco.
+      function showBootErr(m) {
+        var el = document.getElementById('boot-err');
+        el.style.display = 'block';
+        el.textContent = 'Error al cargar Planner: ' + m + ' — Navegador: ' + navigator.userAgent;
+      }
+      window.addEventListener('error', function (e) { if (!document.getElementById('app').children.length) showBootErr(e.message || String(e)); });
+      window.addEventListener('unhandledrejection', function (e) { if (!document.getElementById('app').children.length) showBootErr(String(e.reason)); });
+      setTimeout(function () { if (!document.getElementById('app').children.length) showBootErr('la app no arrancó en 8 s'); }, 8000);
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

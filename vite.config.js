@@ -5,7 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig({
   base: './',
   // Se publica con GitHub Pages desde la carpeta /docs de main
-  build: { outDir: 'docs', emptyOutDir: true },
+  build: { outDir: 'docs', emptyOutDir: true, target: ['es2019', 'chrome80', 'safari13'] },
   plugins: [
     preact(),
     VitePWA({
