@@ -1,0 +1,7 @@
+node_modules
+dist
+.env*
+*.local
+.DS_Store
+# Nunca subas copias de seguridad con datos
+tareas-*.json

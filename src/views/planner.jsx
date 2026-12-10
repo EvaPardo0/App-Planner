@@ -1,0 +1,133 @@
+import { useState, useEffect, useRef } from 'preact/hooks';
+import * as S from '../store.js';
+import { useUI, setUI, toast, clearSel } from '../ui.js';
+import {
+  ctx, openTasks, column, whenForColumn, sortTasks, sumHours, capacity, dayItem, setDay, fmtH, doneHoursOn,
+} from '../logic.js';
+import { TaskCard, SortList, CapBar, QuickAdd } from '../components.jsx';
+import { addDays, fmtDM, dayName, isWork, monthName, isoWeek } from '../dates.js';
+
+export function plannerColumns(c) {
+  const cols = [{ key: 'inbox', name: 'Bandeja', sub: 'sin planificar' }];
+  cols.push({ key: 'today', name: 'Hoy', sub: fmtDM(c.today), day: c.today });
+  cols.push({ key: 'tomorrow', name: c.tomorrow === addDays(c.today, 1) ? 'Mañana' : cap1(dayName(c.tomorrow)), sub: fmtDM(c.tomorrow), day: c.tomorrow });
+  for (let d = addDays(c.tomorrow, 1); d < c.nextMon; d = addDays(d, 1))
+    if (isWork(d, c.wd)) cols.push({ key: 'd:' + d, name: cap1(dayName(d)), sub: fmtDM(d), day: d });
+  cols.push({ key: 'week', name: 'Esta semana', sub: 'sin día fijo' });
+  cols.push({ key: 'nextweek', name: 'Próxima semana', sub: `S${isoWeek(c.nextMon)} · ${fmtDM(c.nextMon)}`, week: c.nextMon });
+  cols.push({ key: 'month', name: 'Este mes', sub: monthName(c.today) });
+  cols.push({ key: 'later', name: 'Más adelante', sub: 'con o sin fecha' });
+  cols.push({ key: 'someday', name: 'Algún día', sub: 'sin compromiso' });
+  return cols;
+}
+const cap1 = (s) => s.replace(/^./, (x) => x.toUpperCase());
+
+export function Planner() {
+  const u = useUI();
+  const c = ctx();
+  const [filter, setFilter] = useState('');
+  const [hideEdges, setHideEdges] = useState(() => localStorage.getItem('tareas.hideEdges') === '1');
+  const boardRef = useRef();
+  useEffect(() => {
+    // arranca con la columna Hoy visible (en el móvil la Bandeja quedaría primero)
+    const b = boardRef.current;
+    const el = b && b.querySelector('.col-today');
+    if (b && el) b.scrollLeft = Math.max(0, el.offsetLeft - b.offsetLeft - 8);
+  }, []);
+  const projects = S.all('project').filter((p) => !p.archived).sort((a, b) => a.name.localeCompare(b.name));
+  let cols = plannerColumns(c);
+  if (hideEdges) cols = cols.filter((x) => !['inbox', 'someday'].includes(x.key));
+  const keys = new Set(cols.map((x) => x.key));
+  const byCol = {};
+  for (const x of cols) byCol[x.key] = [];
+  for (const t of openTasks()) {
+    if (t.taskType === 'wait') continue;
+    if (filter && (t.projectId || '') !== (filter === '_none' ? '' : filter)) continue;
+    let k = column(t, c);
+    if (!keys.has(k)) k = k.startsWith('d:') ? 'week' : k;
+    if (byCol[k]) byCol[k].push(t);
+  }
+  for (const k in byCol) byCol[k] = sortTasks(byCol[k], c);
+
+  function drop(id, toCol, idx, fromCol) {
+    const t = S.get(id);
+    if (!t) return;
+    const target = byCol[toCol].filter((x) => x.id !== id);
+    target.splice(Math.min(idx, target.length), 0, t);
+    const { undo } = S.transaction(() => {
+      if (toCol !== fromCol) S.put({ id, when: whenForColumn(toCol, c) });
+      target.forEach((x, i) => S.put({ id: x.id, order: i }));
+    });
+    if (toCol !== fromCol) toast('→ ' + cols.find((x) => x.key === toCol).name, undo);
+  }
+
+  function editMeetings(day) {
+    const cur = (dayItem(day) || {}).meetings || 0;
+    const v = prompt(`Horas de reuniones el ${dayName(day)} ${fmtDM(day)}`, String(cur));
+    if (v !== null) setDay(day, { meetings: Math.max(0, Number(v.replace(',', '.')) || 0) });
+  }
+
+  return (
+    <div class="view planner">
+      <header class="vh">
+        <div>
+          <h1>Planificar</h1>
+          <div class="sub">Arrastra tarjetas entre columnas. En el móvil, mantén pulsado para arrastrar.</div>
+        </div>
+        <div class="vh-r row gap wrap">
+          <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+            <option value="">Todos los proyectos</option>
+            <option value="_none">(sin proyecto)</option>
+            {projects.map((p) => <option value={p.id}>{p.name}</option>)}
+          </select>
+          <button class={'btn sm' + (u.selecting ? ' primary' : '')} onClick={() => (u.selecting ? clearSel() : setUI({ selecting: true }))}>
+            {u.selecting ? 'Terminar selección' : '☐ Seleccionar varias'}
+          </button>
+          <button class="btn sm ghost" onClick={() => { localStorage.setItem('tareas.hideEdges', hideEdges ? '0' : '1'); setHideEdges(!hideEdges); }}>
+            {hideEdges ? 'Mostrar Bandeja/Algún día' : 'Ocultar Bandeja/Algún día'}
+          </button>
+        </div>
+      </header>
+      <QuickAdd compact projectId={filter && filter !== '_none' ? filter : null} />
+      <div class="board" ref={boardRef}>
+        {cols.map((col) => {
+          const list = byCol[col.key];
+          const h = sumHours(list);
+          let cap = null;
+          if (col.day) cap = capacity(col.day, c) - (col.day === c.today ? Math.min(capacity(col.day, c), doneHoursOn(c.today)) : 0);
+          else if (col.key === 'week') {
+            cap = 0;
+            for (let d = c.today; d < c.nextMon; d = addDays(d, 1)) cap += capacity(d, c);
+            cap -= cols.filter((x) => x.day && x.day < c.nextMon).reduce((a, x) => a + sumHours(byCol[x.key] || []), 0);
+            cap = Math.max(0, cap);
+          } else if (col.week) {
+            cap = 0;
+            for (let d = col.week; d < addDays(col.week, 7); d = addDays(d, 1)) cap += capacity(d, c);
+          }
+          const meet = col.day && (dayItem(col.day) || {}).meetings;
+          return (
+            <div class={'col col-' + col.key.replace(':', '-') + (col.key === 'today' ? ' col-today' : '')}>
+              <div class="col-h">
+                <div class="col-t">
+                  <b>{col.name}</b> <span class="muted small">{col.sub}</span>
+                  <span class="count">{list.length}</span>
+                </div>
+                {cap !== null ? (
+                  <div class="col-cap" onClick={() => col.day && editMeetings(col.day)} title={col.day ? 'Toca para indicar horas de reuniones' : ''}>
+                    <CapBar h={h} cap={cap} />
+                    {meet ? <span class="muted small">🗓 {fmtH(meet)} reuniones</span> : null}
+                  </div>
+                ) : (
+                  <div class="col-cap"><span class="muted small">{fmtH(h)}</span></div>
+                )}
+              </div>
+              <SortList listKey={col.key} group="planner" onDrop={drop} cls="col-list">
+                {list.map((t) => <TaskCard key={t.id} t={t} c={c} showWhen={['later', 'month', 'nextweek'].includes(col.key) && t.when?.t === 'day'} />)}
+              </SortList>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
