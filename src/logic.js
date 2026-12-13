@@ -23,7 +23,8 @@ export function ctx() {
   const wd = [...st.workdays];
   wd.off = (s) => !!dayOff(s, st);
   const today = todayStr();
-  const thisMon = mondayOf(today);
+  // La "semana actual" es la del próximo día laborable: en fin de semana ya es la que empieza el lunes.
+  const thisMon = mondayOf(workOnOrAfter(today, wd));
   const nextMon = addDays(thisMon, 7);
   const thisMonth = monthOf(today);
   return {
@@ -137,6 +138,8 @@ export function score(t, c) {
   if (p) s += p.priority === 1 ? 8 : p.priority === 3 ? 0 : 4;
   s += Math.min(t.rolled || 0, 5) * 3;
   if (t.taskType === 'check') s += 4;
+  if (t.slot === 'am') s += 3;
+  if (t.slot === 'pm') s -= 3;
   return s;
 }
 export function sortTasks(list, c) {
@@ -570,7 +573,10 @@ export function parseQuick(text, c = ctx()) {
     const w = norm(rest[i]);
     const prev = i > 0 ? norm(rest[i - 1]) : '';
     let used = 1;
-    if (w === 'hoy') res.when = res.when || { t: 'day', d: c.today };
+    const pp = i > 1 ? norm(rest[i - 2]) : '';
+    if ((w === 'manana' || w === 'tarde') && prev === 'la' && pp === 'por') { res.slot = res.slot || (w === 'tarde' ? 'pm' : 'am'); used = 3; }
+    else if (w === 'tarde') res.slot = res.slot || 'pm';
+    else if (w === 'hoy') res.when = res.when || { t: 'day', d: c.today };
     else if (w === 'manana' && prev === 'pasado') { res.when = res.when || { t: 'day', d: addWork(c.today, 2, c.wd) }; used = 2; }
     else if (w === 'manana') res.when = res.when || { t: 'day', d: c.tomorrow };
     else if (WD[w]) { res.when = res.when || { t: 'day', d: nextWeekday(WD[w], c) }; if (prev === 'el') used = 2; }
@@ -627,6 +633,7 @@ export function createFromQuick(text, extra = {}) {
       taskType: tt,
       followUp: tt !== 'do' ? addWork(c.today, c.st.followUpDays || 3, c.wd) : null,
       blocking: r.blocking,
+      slot: r.slot || null,
       checklist: [],
       links: [],
       milestoneId: extra.milestoneId || null,

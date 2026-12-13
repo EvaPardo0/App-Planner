@@ -203,6 +203,7 @@ export function Settings() {
             <li>Cuándo: <code>hoy</code>, <code>mañana</code>, <code>pasado mañana</code>, <code>viernes</code>, <code>semana</code>, <code>próxima semana</code>, <code>mes</code>, <code>más adelante</code>, <code>algún día</code>, <code>18/12</code></li>
             <li>Vence: <code>!18/12</code>, <code>!viernes</code> o <code>vence 18/12</code></li>
             <li>Tamaño: <code>XS</code> <code>S</code> <code>M</code> <code>L</code> o <code>30min</code>, <code>2h</code></li>
+            <li>Momento: <code>por la tarde</code>, <code>por la mañana</code> (ojo: <code>mañana</code> sola es el día de mañana)</li>
             <li>Tipo: <code>espera</code>, <code>supervisar</code> · Prioridad: <code>urgente</code>/<code>p1</code>, <code>p3</code> · <code>bloquea</code></li>
           </ul>
           <p>Ejemplo: <code>revisar procedimiento de vibración #campaña @Luis viernes M !20/12</code></p>

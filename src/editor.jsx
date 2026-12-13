@@ -2,7 +2,7 @@ import { useState, useEffect } from 'preact/hooks';
 import * as S from './store.js';
 import { setUI, toast, openModal } from './ui.js';
 import { ctx, SIZES, SIZE_LABEL, TYPES, PRIO, complete, setWhen, whenLabel, splitTask, tasks } from './logic.js';
-import { horizonOptions, Modal } from './components.jsx';
+import { horizonOptions, Modal, DayStrip } from './components.jsx';
 import { fmtShort, addWork } from './dates.js';
 
 export function TaskEditor({ id }) {
@@ -50,7 +50,14 @@ export function TaskEditor({ id }) {
             const on = JSON.stringify(w) === JSON.stringify(t.when || { t: 'inbox' });
             return <button class={'pill' + (on ? ' on' : '')} onClick={() => setWhen(id, w)}>{l}</button>;
           })}
-          <input type="date" class="pill-date" value={t.when?.t === 'day' ? t.when.d : ''} onInput={(e) => e.target.value && setWhen(id, { t: 'day', d: e.target.value })} title="Día concreto" />
+          <input type="date" class="pill-date" value={t.when?.t === 'day' ? t.when.d : ''} onInput={(e) => e.target.value && setWhen(id, { t: 'day', d: e.target.value })} title="Otra fecha" />
+        </div>
+        <DayStrip value={t.when?.t === 'day' ? t.when.d : null} due={t.due} onPick={(d) => setWhen(id, { t: 'day', d })} />
+        <div class="pills mt-s">
+          <span class="muted small">Momento:</span>
+          {[[null, 'Cualquiera'], ['am', '🌅 Mañana'], ['pm', '🌇 Tarde']].map(([v, l]) => (
+            <button class={'pill sm' + ((t.slot || null) === v ? ' on' : '')} onClick={() => set({ slot: v })}>{l}</button>
+          ))}
         </div>
 
         <div class="grid2">

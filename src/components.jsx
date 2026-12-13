@@ -6,7 +6,7 @@ import {
   ctx, effDue, whenStart, whenLabel, complete, setWhen, shiftTasks, parseQuick, createFromQuick,
   fmtH, TYPES, SIZE_LABEL, column,
 } from './logic.js';
-import { diffDays, rel, fmtShort, addDays, dayName, fmtDM } from './dates.js';
+import { diffDays, rel, fmtShort, addDays, dayName, fmtDM, fmtDay, isWork } from './dates.js';
 
 export const TYPE_ICON = { check: '👁', wait: '⏳' };
 
@@ -151,6 +151,7 @@ export function TaskCard({ t, swipe, handle, hideProject, showWhen, c = ctx() })
             {t.followUp && t.taskType !== 'do' && !t.done && (
               <Chip tone={t.followUp <= c.today ? 'amber' : ''}>seguir {rel(t.followUp, c.today)}</Chip>
             )}
+            {t.slot && <Chip title="Momento del día">{t.slot === 'am' ? '🌅 mañana' : '🌇 tarde'}</Chip>}
             {t.repeat && t.repeat.unit && <Chip title="Se repite">🔁</Chip>}
             {(t.links || []).length > 0 && <Chip title="Enlaces">🔗{t.links.length}</Chip>}
           </div>
@@ -244,6 +245,7 @@ export function QuickAdd({ projectId, milestoneId, defaultWhen, placeholder, id,
           {r.taskType && <Chip>{TYPES[r.taskType]}</Chip>}
           {r.priority === 1 && <Chip tone="red">alta</Chip>}
           {r.blocking && <Chip tone="amber">bloquea</Chip>}
+          {r.slot && <Chip>{r.slot === 'am' ? 'por la mañana' : 'por la tarde'}</Chip>}
           {r.warn.map((w) => <Chip tone="red">{w}</Chip>)}
         </div>
       )}
@@ -278,11 +280,6 @@ export function horizonOptions(c) {
     ['Hoy', { t: 'day', d: c.today }],
     [c.tomorrow === addDays(c.today, 1) ? 'Mañana' : 'Próx. día lab.', { t: 'day', d: c.tomorrow }],
   ];
-  for (let d = addDays(c.tomorrow, 1); d < c.nextMon; d = addDays(d, 1))
-    if (c.wd.includes(((new Date(d).getDay() + 6) % 7) + 1) || true) {
-      const n = ((new Date(d + 'T12:00').getDay() + 6) % 7) + 1;
-      if (c.wd.includes(n)) out.push([dayName(d).replace(/^./, (x) => x.toUpperCase()), { t: 'day', d }]);
-    }
   out.push(
     ['Esta semana', { t: 'week', d: c.thisMon }],
     ['Próx. semana', { t: 'week', d: c.nextMon }],
@@ -292,6 +289,30 @@ export function horizonOptions(c) {
     ['Bandeja', { t: 'inbox' }],
   );
   return out;
+}
+
+/** Fila de los próximos días laborables para elegir un día concreto con un toque. */
+export function DayStrip({ value, due, onPick, n = 10 }) {
+  const c = ctx();
+  const days = [];
+  for (let d = c.today, i = 0; days.length < n && i < 40; d = addDays(d, 1), i++) if (isWork(d, c.wd)) days.push(d);
+  return (
+    <div class="daystrip">
+      {days.map((d, i) => {
+        const newWeek = i > 0 && d >= c.nextMon && days[i - 1] < c.nextMon;
+        return (
+          <>
+            {newWeek && <span class="ds-sep" />}
+            <button type="button" class={'ds' + (value === d ? ' on' : '') + (due === d ? ' due' : '') + (due && d > due ? ' late' : '')}
+              onClick={() => onPick(d)} title={fmtShort(d) + (due === d ? ' · vence' : '')}>
+              <span class="ds-w">{d === c.today ? 'hoy' : fmtDay(d)}</span>
+              <span class="ds-n">{Number(d.slice(8))}</span>
+            </button>
+          </>
+        );
+      })}
+    </div>
+  );
 }
 
 export function MoveModal({ ids }) {
@@ -316,6 +337,8 @@ export function MoveModal({ ids }) {
           <button class="btn" onClick={() => apply(w, l)}>{l}</button>
         ))}
       </div>
+      <label class="lbl">Un día concreto</label>
+      <DayStrip onPick={(d) => apply({ t: 'day', d }, fmtShort(d))} />
       <div class="row gap mt">
         <button class="btn" onClick={() => shift(1, '+1 día')}>+1 día lab.</button>
         <button class="btn" onClick={() => shift(5, '+1 semana')}>+1 semana</button>

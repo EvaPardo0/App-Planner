@@ -13,7 +13,7 @@ export function plannerColumns(c) {
   cols.push({ key: 'tomorrow', name: c.tomorrow === addDays(c.today, 1) ? 'Mañana' : cap1(dayName(c.tomorrow)), sub: fmtDM(c.tomorrow), day: c.tomorrow });
   for (let d = addDays(c.tomorrow, 1); d < c.nextMon; d = addDays(d, 1))
     if (isWork(d, c.wd)) cols.push({ key: 'd:' + d, name: cap1(dayName(d)), sub: fmtDM(d), day: d });
-  cols.push({ key: 'week', name: 'Esta semana', sub: 'sin día fijo' });
+  cols.push({ key: 'week', name: 'Esta semana', sub: `sin día fijo · S${isoWeek(c.thisMon)}` });
   cols.push({ key: 'nextweek', name: 'Próxima semana', sub: `S${isoWeek(c.nextMon)} · ${fmtDM(c.nextMon)}`, week: c.nextMon });
   cols.push({ key: 'month', name: 'Este mes', sub: monthName(c.today) });
   cols.push({ key: 'later', name: 'Más adelante', sub: 'con o sin fecha' });
