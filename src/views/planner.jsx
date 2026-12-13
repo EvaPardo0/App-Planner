@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'preact/hooks';
 import * as S from '../store.js';
 import { useUI, setUI, toast, clearSel, openModal } from '../ui.js';
 import {
-  ctx, openTasks, column, meetingHours, whenForColumn, sortTasks, sumHours, capacity, dayItem, setDay, fmtH, doneHoursOn,
+  ctx, openTasks, column, meetingHours, capacityRange, taskHours, whenForColumn, sortTasks, sumHours, capacity, dayItem, setDay, fmtH, doneHoursOn,
 } from '../logic.js';
 import { TaskCard, SortList, CapBar, QuickAdd } from '../components.jsx';
 import { addDays, fmtDM, dayName, isWork, monthName, isoWeek } from '../dates.js';
@@ -48,6 +48,25 @@ export function Planner() {
     if (byCol[k]) byCol[k].push(t);
   }
   for (const k in byCol) byCol[k] = sortTasks(byCol[k], c);
+
+  /**
+   * Capacidad que le queda a una semana para lo que no tiene día fijo:
+   * días que quedan (desde hoy) − lo ya hecho hoy − lo planificado en días concretos de esa semana.
+   */
+  function bucketCap(mon) {
+    const end = addDays(mon, 6);
+    const from = c.today > mon ? c.today : mon;
+    if (from > end) return 0;
+    let cap = capacityRange(from, end, c);
+    for (const t of openTasks()) {
+      if (t.taskType === 'wait' || !t.when || t.when.t !== 'day') continue;
+      const col = column(t, c);
+      if (!(col === 'today' || col === 'tomorrow' || col.startsWith('d:'))) continue;
+      const d = t.when.d < c.today ? c.today : t.when.d;
+      if (d >= mon && d <= end) cap -= taskHours(t);
+    }
+    return Math.max(0, cap);
+  }
 
   function drop(id, toCol, idx, fromCol) {
     const t = S.get(id);
@@ -97,15 +116,8 @@ export function Planner() {
           const h = sumHours(list);
           let cap = null;
           if (col.day) cap = capacity(col.day, c) - (col.day === c.today ? Math.min(capacity(col.day, c), doneHoursOn(c.today)) : 0);
-          else if (col.key === 'week') {
-            cap = 0;
-            for (let d = c.today; d < c.nextMon; d = addDays(d, 1)) cap += capacity(d, c);
-            cap -= cols.filter((x) => x.day && x.day < c.nextMon).reduce((a, x) => a + sumHours(byCol[x.key] || []), 0);
-            cap = Math.max(0, cap);
-          } else if (col.week) {
-            cap = 0;
-            for (let d = col.week; d < addDays(col.week, 7); d = addDays(d, 1)) cap += capacity(d, c);
-          }
+          else if (col.key === 'week') cap = bucketCap(c.thisMon);
+          else if (col.week) cap = bucketCap(col.week);
           const meet = col.day && meetingHours(col.day, c);
           return (
             <div class={'col col-' + col.key.replace(':', '-') + (col.key === 'today' ? ' col-today' : '')}>
@@ -115,7 +127,7 @@ export function Planner() {
                   <span class="count">{list.length}</span>
                 </div>
                 {cap !== null ? (
-                  <div class="col-cap" onClick={() => col.day && editMeetings(col.day)} title={col.day ? 'Toca para ver o añadir reuniones de este día' : ''}>
+                  <div class="col-cap" onClick={() => col.day && editMeetings(col.day)} title={col.day ? 'Toca para ver o añadir reuniones de este día' : 'Horas libres de esa semana para lo que no tiene día fijo: días que quedan, menos reuniones, menos lo ya planificado en días concretos'}>
                     <CapBar h={h} cap={cap} />
                     {meet ? <span class="muted small">🗓 {fmtH(meet)} reuniones</span> : null}
                   </div>
