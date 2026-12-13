@@ -4,6 +4,8 @@ import * as Sync from './sync.js';
 import { useUI, setUI, go, closeModal, openModal } from './ui.js';
 import { ctx, rollover, dayItem, openTasks, column } from './logic.js';
 import { TaskEditor } from './editor.jsx';
+import { isWork as isWorkDay } from './dates.js';
+import { MeetingsModal } from './views/meetings.jsx';
 import { ActionBar, Toast, MoveModal } from './components.jsx';
 import { Today, LostModal, DailyModal } from './views/today.jsx';
 import { Planner } from './views/planner.jsx';
@@ -41,7 +43,7 @@ function dailyTick() {
   if (lastDay !== c.today) {
     lastDay = c.today;
     const d = dayItem(c.today);
-    const isWork = c.wd.includes(((new Date().getDay() + 6) % 7) + 1);
+    const isWork = isWorkDay(c.today, c.wd);
     const hasTasks = openTasks().some((t) => column(t, c) === 'today');
     if (isWork && hasTasks && !(d && d.started)) openModal({ kind: 'daily' });
   }
@@ -105,6 +107,7 @@ export function App() {
     else if (m.kind === 'shift') modal = <ShiftModal projectId={m.projectId} />;
     else if (m.kind === 'applyTpl') modal = <ApplyTemplateModal projectId={m.projectId} />;
     else if (m.kind === 'template') modal = <TemplateModal id={m.id} />;
+    else if (m.kind === 'meetings') modal = <MeetingsModal day={m.day} />;
   }
   const syncDot = { local: 'off', signedout: 'off', syncing: 'busy', ok: 'ok', offline: 'warn', error: 'err' }[sync.status];
 

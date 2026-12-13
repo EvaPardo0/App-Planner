@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'preact/hooks';
 import * as S from '../store.js';
-import { useUI, setUI, toast, clearSel } from '../ui.js';
+import { useUI, setUI, toast, clearSel, openModal } from '../ui.js';
 import {
-  ctx, openTasks, column, whenForColumn, sortTasks, sumHours, capacity, dayItem, setDay, fmtH, doneHoursOn,
+  ctx, openTasks, column, meetingHours, whenForColumn, sortTasks, sumHours, capacity, dayItem, setDay, fmtH, doneHoursOn,
 } from '../logic.js';
 import { TaskCard, SortList, CapBar, QuickAdd } from '../components.jsx';
 import { addDays, fmtDM, dayName, isWork, monthName, isoWeek } from '../dates.js';
@@ -61,11 +61,8 @@ export function Planner() {
     if (toCol !== fromCol) toast('→ ' + cols.find((x) => x.key === toCol).name, undo);
   }
 
-  function editMeetings(day) {
-    const cur = (dayItem(day) || {}).meetings || 0;
-    const v = prompt(`Horas de reuniones el ${dayName(day)} ${fmtDM(day)}`, String(cur));
-    if (v !== null) setDay(day, { meetings: Math.max(0, Number(v.replace(',', '.')) || 0) });
-  }
+  const editMeetings = (day) => openModal({ kind: 'meetings', day });
+  const offSoon = (c.st.daysOff || []).filter((o) => (o.to || o.from) >= c.today && o.from < addDays(c.today, 21));
 
   return (
     <div class="view planner">
@@ -88,6 +85,11 @@ export function Planner() {
           </button>
         </div>
       </header>
+      {offSoon.length > 0 && (
+        <div class="offs">
+          {offSoon.map((o) => <span class="chip blue">🏖 {o.label || 'Día libre'} · {fmtDM(o.from)}{o.to && o.to !== o.from ? ' – ' + fmtDM(o.to) : ''}</span>)}
+        </div>
+      )}
       <QuickAdd compact projectId={filter && filter !== '_none' ? filter : null} />
       <div class="board" ref={boardRef}>
         {cols.map((col) => {
@@ -104,7 +106,7 @@ export function Planner() {
             cap = 0;
             for (let d = col.week; d < addDays(col.week, 7); d = addDays(d, 1)) cap += capacity(d, c);
           }
-          const meet = col.day && (dayItem(col.day) || {}).meetings;
+          const meet = col.day && meetingHours(col.day, c);
           return (
             <div class={'col col-' + col.key.replace(':', '-') + (col.key === 'today' ? ' col-today' : '')}>
               <div class="col-h">
@@ -113,7 +115,7 @@ export function Planner() {
                   <span class="count">{list.length}</span>
                 </div>
                 {cap !== null ? (
-                  <div class="col-cap" onClick={() => col.day && editMeetings(col.day)} title={col.day ? 'Toca para indicar horas de reuniones' : ''}>
+                  <div class="col-cap" onClick={() => col.day && editMeetings(col.day)} title={col.day ? 'Toca para ver o añadir reuniones de este día' : ''}>
                     <CapBar h={h} cap={cap} />
                     {meet ? <span class="muted small">🗓 {fmtH(meet)} reuniones</span> : null}
                   </div>

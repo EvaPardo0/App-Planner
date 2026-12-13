@@ -9,6 +9,7 @@ import { TaskCard, Section, Empty, Chip, CapBar, Modal } from '../components.jsx
 import { copyText } from './load.jsx';
 import { addWork, addDays, fmtDM, fmtShort, rel, diffDays } from '../dates.js';
 import * as Sync from '../sync.js';
+import { DaysOffSettings, RecurringMeetingsSettings } from './meetings.jsx';
 
 export function Review() {
   const c = ctx();
@@ -136,7 +137,15 @@ export function Settings() {
             return <button class={'pill' + (on ? ' on' : '')} onClick={() => set({ workdays: on ? st.workdays.filter((x) => x !== i + 1) : [...st.workdays, i + 1].sort() })}>{d}</button>;
           })}
         </div>
-        <p class="muted small">Capacidad de foco de un día = (jornada − reuniones) × (1 − colchón) − tiempo perdido. Con 8 h, 25 % y 2 h de reuniones: 4,5 h.</p>
+        <p class="muted small">Capacidad de foco de un día = (jornada − reuniones) × (1 − colchón) − tiempo perdido. Con 8 h, 25 % y 2 h de reuniones: 4,5 h. Las reuniones fijas y los días libres se configuran abajo; las puntuales, desde Hoy o tocando la cabecera de un día en Planificar.</p>
+      </Section>
+
+      <Section title="Vacaciones y festivos">
+        <DaysOffSettings />
+      </Section>
+
+      <Section title="Reuniones fijas">
+        <RecurringMeetingsSettings />
       </Section>
 
       <Section title="Sincronización entre ordenador y móvil">

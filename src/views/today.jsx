@@ -7,6 +7,8 @@ import {
 } from '../logic.js';
 import { TaskCard, SortList, CapBar, Section, Empty, QuickAdd, Chip } from '../components.jsx';
 import { fmtLong, diffDays, addWork, rel } from '../dates.js';
+import { MeetingsButton } from './meetings.jsx';
+import { dayOff } from '../logic.js';
 
 export function reorderToday(id, toList, idx) {
   const c = ctx();
@@ -40,7 +42,7 @@ export function Today() {
   });
   const doneToday = tasks().filter((t) => t.done && t.doneOn === c.today);
   const inboxN = openTasks().filter((t) => column(t, c) === 'inbox').length;
-  const isWorkday = capacity(c.today, c) > 0 || c.wd.includes(((new Date().getDay() + 6) % 7) + 1);
+  const isWorkday = capacity(c.today, c) > 0 || (c.wd.includes(((new Date().getDay() + 6) % 7) + 1) && !dayOff(c.today, c.st));
 
   const moveOverToTomorrow = () => {
     const { undo } = setWhen(plan.over.map((t) => t.id), { t: 'day', d: c.tomorrow });
@@ -52,7 +54,7 @@ export function Today() {
       <header class="vh">
         <div>
           <h1>Hoy</h1>
-          <div class="sub">{fmtLong(c.today)}{!isWorkday && ' · día no laborable'}</div>
+          <div class="sub">{fmtLong(c.today)}{dayOff(c.today, c.st) ? ` · 🏖 ${dayOff(c.today, c.st).label || 'día libre'}` : !isWorkday && ' · día no laborable'}</div>
         </div>
         <div class="vh-r">
           <CapBar h={plan.planned + plan.done} cap={plan.cap} wide />
@@ -60,11 +62,7 @@ export function Today() {
       </header>
 
       <div class="today-tools">
-        <label class="inline">
-          Reuniones hoy
-          <input type="number" class="num" min="0" step="0.5" value={day.meetings || 0}
-            onInput={(e) => setDay(c.today, { meetings: Math.max(0, Number(e.target.value) || 0) })} /> h
-        </label>
+        <MeetingsButton day={c.today} />
         {day.lost > 0 && <Chip tone="amber">perdidas {fmtH(day.lost)}</Chip>}
         <button class="btn sm" onClick={() => openModal({ kind: 'lost' })}>⏱ He perdido tiempo</button>
         <button class="btn sm" onClick={() => openModal({ kind: 'daily' })}>☀ Revisión del día</button>
@@ -220,9 +218,7 @@ export function DailyModal() {
   return (
     <Modal title={`Buenos días · ${fmtLong(c.today)}`} wide footer={<button class="btn primary" onClick={finish}>Empezar el día →</button>}>
       <div class="daily-cap">
-        <label class="inline">Reuniones hoy
-          <input type="number" class="num" min="0" step="0.5" value={day.meetings || 0} onInput={(e) => setDay(c.today, { meetings: Math.max(0, Number(e.target.value) || 0) })} /> h
-        </label>
+        <MeetingsButton day={c.today} />
         <CapBar h={plan.planned + plan.done} cap={plan.cap} wide />
       </div>
       {plan.planned > plan.cap && <p class="warn-t">Tienes {fmtH(plan.planned)} planificadas para {fmtH(plan.cap)} de capacidad: decide abajo qué sale de hoy.</p>}

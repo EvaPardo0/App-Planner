@@ -25,7 +25,8 @@ export const addMonths = (s, n) => {
   d.setMonth(d.getMonth() + n);
   return toStr(d);
 };
-export const isWork = (s, wd) => !wd || !wd.length || wd.includes(dow(s));
+// wd: días laborables [1..7]; wd.off(s) opcional marca días libres (vacaciones, festivos)
+export const isWork = (s, wd) => (!wd || !wd.length || wd.includes(dow(s))) && !(wd && wd.off && wd.off(s));
 export const nextWork = (s, wd) => {
   let x = addDays(s, 1);
   for (let i = 0; i < 14 && !isWork(x, wd); i++) x = addDays(x, 1);

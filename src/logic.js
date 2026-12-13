@@ -14,9 +14,14 @@ export const COLORS = ['#4f6bed', '#e0703a', '#2f9e74', '#c2459b', '#8a63d2', '#
 export const DELIV_STATES = ['pendiente', 'borrador', 'en revisión', 'aprobado'];
 
 // ---------- Contexto temporal ----------
+export function dayOff(d, st = S.settings()) {
+  return (st.daysOff || []).find((o) => d >= o.from && d <= (o.to || o.from)) || null;
+}
+
 export function ctx() {
   const st = S.settings();
-  const wd = st.workdays;
+  const wd = [...st.workdays];
+  wd.off = (s) => !!dayOff(s, st);
   const today = todayStr();
   const thisMon = mondayOf(today);
   const nextMon = addDays(thisMon, 7);
@@ -149,10 +154,33 @@ export const dayItem = (d) => S.get('day-' + d);
 export function setDay(d, patch) {
   S.put({ id: 'day-' + d, type: 'day', date: d, ...patch });
 }
+/** Reuniones de un día: fijas (recurrentes) + puntuales + horas sueltas. */
+export function meetingsOn(d, c = ctx()) {
+  const day = dayItem(d) || {};
+  const skip = day.skip || [];
+  const rec = (c.st.meetings || [])
+    .filter((m) => {
+      if (Number(m.weekday) !== dow(d) || skip.includes(m.id)) return false;
+      if (m.start && d < m.start) return false;
+      if (m.until && d > m.until) return false;
+      const n = Number(m.every || 1);
+      if (n > 1) {
+        const w = diffDays(mondayOf(d), mondayOf(m.start || d)) / 7;
+        if (((w % n) + n) % n !== 0) return false;
+      }
+      return true;
+    })
+    .map((m) => ({ id: m.id, name: m.name, h: Number(m.hours) || 0, recurring: true }));
+  const extra = (day.events || []).map((e) => ({ ...e, h: Number(e.h) || 0 }));
+  const legacy = day.meetings ? [{ id: 'legacy', name: 'Otras reuniones', h: day.meetings, legacy: true }] : [];
+  return [...rec, ...extra, ...legacy];
+}
+export const meetingHours = (d, c = ctx()) => meetingsOn(d, c).reduce((a, m) => a + m.h, 0);
+
 export function capacity(d, c = ctx()) {
   if (!isWork(d, c.wd)) return 0;
   const day = dayItem(d) || {};
-  const base = (c.st.hoursPerDay - (day.meetings || 0)) * (1 - c.st.buffer);
+  const base = (c.st.hoursPerDay - meetingHours(d, c)) * (1 - c.st.buffer);
   return Math.max(0, Math.round((base - (day.lost || 0)) * 4) / 4);
 }
 export function doneHoursOn(d) {
