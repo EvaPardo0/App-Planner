@@ -434,3 +434,6 @@ h1 .pdot { width: 14px; height: 14px; border-radius: 4px; vertical-align: 2px; }
 .hours-days { display: flex; gap: 8px; flex-wrap: wrap; }
 .hd { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; color: var(--muted); font-weight: 600; }
 .hd input { width: 64px; text-align: center; }
+
+.side-ver { margin-top: auto; font-size: 11px; color: var(--muted); padding: 0 10px; }
+.side-ver + .side-foot { margin-top: 0; }

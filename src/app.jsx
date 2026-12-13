@@ -121,6 +121,7 @@ export function App() {
             {badge[k] ? <span class="badge">{badge[k]}</span> : null}
           </button>
         ))}
+        <div class="side-ver" title="Versión instalada">v {__BUILD__}</div>
         <div class="side-foot" onClick={() => go('settings')}>
           <span class={'dot ' + syncDot} />
           {{ local: 'Solo local', signedout: 'Sin sesión', syncing: 'Sincronizando', ok: 'Sincronizado', offline: 'Sin conexión', error: 'Error de sync' }[sync.status]}

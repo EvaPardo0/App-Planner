@@ -232,6 +232,11 @@ export function Settings() {
         </div>
       </Section>
 
+      <Section title="Versión">
+        <p class="muted small">Versión instalada: <b>{__BUILD__}</b>. Las actualizaciones llegan solas al abrir la app o volver a ella.</p>
+        <button class="btn" onClick={() => { window.__checkForUpdate && window.__checkForUpdate(); toast('Buscando actualización… si la hay, la app se recargará sola'); setTimeout(() => location.reload(), 2500); }}>Buscar actualización ahora</button>
+      </Section>
+
       <Section title="Copia de seguridad">
         <p class="muted small">
           Sin sincronización, tus datos viven solo en el navegador de este dispositivo. Si se borran los datos de navegación, se pierden: exporta una copia de vez en cuando y guárdala en tu OneDrive.
