@@ -126,7 +126,7 @@ export function Settings() {
 
       <Section title="Capacidad">
         <div class="grid3">
-          <div><label class="lbl">Horas de jornada</label><input type="number" step="0.5" min="1" max="14" value={st.hoursPerDay} onInput={(e) => set({ hoursPerDay: Number(e.target.value) || 8 })} /></div>
+          <div><label class="lbl">Horas de jornada (por defecto)</label><input type="number" step="0.25" min="1" max="14" value={st.hoursPerDay} onInput={(e) => set({ hoursPerDay: Number(e.target.value) || 8 })} /></div>
           <div><label class="lbl">Colchón imprevistos %</label><input type="number" min="0" max="80" step="5" value={Math.round(st.buffer * 100)} onInput={(e) => set({ buffer: Math.min(0.8, Math.max(0, (Number(e.target.value) || 0) / 100)) })} /></div>
           <div><label class="lbl">Seguimiento por defecto (días)</label><input type="number" min="1" max="20" value={st.followUpDays || 3} onInput={(e) => set({ followUpDays: Number(e.target.value) || 3 })} /></div>
         </div>
@@ -137,7 +137,28 @@ export function Settings() {
             return <button class={'pill' + (on ? ' on' : '')} onClick={() => set({ workdays: on ? st.workdays.filter((x) => x !== i + 1) : [...st.workdays, i + 1].sort() })}>{d}</button>;
           })}
         </div>
-        <p class="muted small">Capacidad de foco de un día = (jornada − reuniones) × (1 − colchón) − tiempo perdido. Con 8 h, 25 % y 2 h de reuniones: 4,5 h. Las reuniones fijas y los días libres se configuran abajo; las puntuales, desde Hoy o tocando la cabecera de un día en Planificar.</p>
+        <label class="lbl">Horas de cada día <span class="muted">(déjalo vacío para usar las de por defecto)</span></label>
+        <div class="hours-days">
+          {days.map((d, i) => st.workdays.includes(i + 1) ? (
+            <label class="hd">
+              <span>{d}</span>
+              <input type="number" step="0.25" min="0" max="14" placeholder={String(st.hoursPerDay)}
+                value={st.hoursByDay && st.hoursByDay[i + 1] != null ? st.hoursByDay[i + 1] : ''}
+                onInput={(e) => {
+                  const hb = { ...(st.hoursByDay || {}) };
+                  if (e.target.value === '') delete hb[i + 1];
+                  else hb[i + 1] = Number(e.target.value);
+                  set({ hoursByDay: hb });
+                }} />
+            </label>
+          ) : null)}
+        </div>
+        <p class="muted small">
+          Capacidad de foco por día con tus ajustes, sin reuniones:{' '}
+          {days.map((d, i) => st.workdays.includes(i + 1) ? `${d} ${fmtH((((st.hoursByDay || {})[i + 1] ?? st.hoursPerDay)) * (1 - st.buffer))}` : null).filter(Boolean).join(' · ')}
+          {' '}· total semana {fmtH(st.workdays.reduce((a, n) => a + (((st.hoursByDay || {})[n] ?? st.hoursPerDay)) * (1 - st.buffer), 0))}
+        </p>
+        <p class="muted small">Capacidad de foco de un día = (jornada − reuniones) × (1 − colchón) − tiempo perdido. Si apuntas las reuniones y usas «He perdido tiempo», el colchón puede ser bajo (10–15 %): solo cubre interrupciones pequeñas. Las reuniones fijas y los días libres se configuran abajo; las puntuales, desde Hoy o tocando la cabecera de un día en Planificar.</p>
       </Section>
 
       <Section title="Vacaciones y festivos">

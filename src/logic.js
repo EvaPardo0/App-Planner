@@ -178,12 +178,17 @@ export function meetingsOn(d, c = ctx()) {
   const legacy = day.meetings ? [{ id: 'legacy', name: 'Otras reuniones', h: day.meetings, legacy: true }] : [];
   return [...rec, ...extra, ...legacy];
 }
+/** Horas de jornada de ese día de la semana (pueden ser distintas, p. ej. viernes). */
+export const hoursOn = (d, st = S.settings()) => {
+  const v = st.hoursByDay && st.hoursByDay[dow(d)];
+  return v !== undefined && v !== null && v !== '' ? Number(v) : st.hoursPerDay;
+};
 export const meetingHours = (d, c = ctx()) => meetingsOn(d, c).reduce((a, m) => a + m.h, 0);
 
 export function capacity(d, c = ctx()) {
   if (!isWork(d, c.wd)) return 0;
   const day = dayItem(d) || {};
-  const base = (c.st.hoursPerDay - meetingHours(d, c)) * (1 - c.st.buffer);
+  const base = (hoursOn(d, c.st) - meetingHours(d, c)) * (1 - c.st.buffer);
   return Math.max(0, Math.round((base - (day.lost || 0)) * 4) / 4);
 }
 export function doneHoursOn(d) {
