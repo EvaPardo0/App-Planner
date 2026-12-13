@@ -68,6 +68,23 @@ export function Planner() {
     return Math.max(0, cap);
   }
 
+  /**
+   * Hueco que le queda al mes para «Este mes»: capacidad desde hoy hasta fin de mes
+   * (vacaciones y festivos ya cuentan 0) − lo hecho hoy − todo lo planificado en columnas anteriores dentro del mes.
+   */
+  function monthCap() {
+    const end = addDays(c.nextMonth, -1);
+    let cap = capacityRange(c.today, end, c);
+    for (const t of openTasks()) {
+      if (t.taskType === 'wait' || !t.when) continue;
+      const col = column(t, c);
+      if (!['today', 'tomorrow', 'week', 'nextweek'].includes(col) && !col.startsWith('d:')) continue;
+      const start = t.when.t === 'day' ? (t.when.d < c.today ? c.today : t.when.d) : t.when.d;
+      if (start <= end) cap -= taskHours(t);
+    }
+    return Math.max(0, cap);
+  }
+
   function drop(id, toCol, idx, fromCol) {
     const t = S.get(id);
     if (!t) return;
@@ -118,6 +135,7 @@ export function Planner() {
           if (col.day) cap = capacity(col.day, c) - (col.day === c.today ? Math.min(capacity(col.day, c), doneHoursOn(c.today)) : 0);
           else if (col.key === 'week') cap = bucketCap(c.thisMon);
           else if (col.week) cap = bucketCap(col.week);
+          else if (col.key === 'month') cap = monthCap();
           const meet = col.day && meetingHours(col.day, c);
           return (
             <div class={'col col-' + col.key.replace(':', '-') + (col.key === 'today' ? ' col-today' : '')}>
@@ -127,7 +145,7 @@ export function Planner() {
                   <span class="count">{list.length}</span>
                 </div>
                 {cap !== null ? (
-                  <div class="col-cap" onClick={() => col.day && editMeetings(col.day)} title={col.day ? 'Toca para ver o añadir reuniones de este día' : 'Horas libres de esa semana para lo que no tiene día fijo: días que quedan, menos reuniones, menos lo ya planificado en días concretos'}>
+                  <div class="col-cap" onClick={() => col.day && editMeetings(col.day)} title={col.day ? 'Toca para ver o añadir reuniones de este día' : col.key === 'month' ? 'Horas libres que quedan este mes después de todo lo ya planificado (vacaciones y festivos cuentan 0)' : 'Horas libres de esa semana para lo que no tiene día fijo: días que quedan, menos reuniones, menos lo ya planificado en días concretos'}>
                     <CapBar h={h} cap={cap} />
                     {meet ? <span class="muted small">🗓 {fmtH(meet)} reuniones</span> : null}
                   </div>
